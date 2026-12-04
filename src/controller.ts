@@ -14,23 +14,7 @@ import type {
   VoiceToken,
 } from "./types.ts";
 
-const repeatPhrases = new Set([
-  "repeat",
-  "repeat that",
-  "please repeat",
-  "please repeat that",
-  "could you repeat that",
-  "can you repeat that",
-  "say that again",
-  "can you say that again",
-]);
-const isRepeatRequest = (text: string) =>
-  repeatPhrases.has(
-    text
-      .toLowerCase()
-      .replace(/[.!?]+$/, "")
-      .replace(/[ \t]+/g, " "),
-  );
+const isRepeatRequest = (text: string) => /^repeat[.!?]*$/i.test(text);
 
 type Timer = ReturnType<typeof setTimeout>;
 interface ControllerOptions {

@@ -48,7 +48,7 @@ test('a spoken repeat plays a concise automatic answer without a model turn, rec
   assert.deepEqual(repeats(f), []);
   const before = speak(f).length;
   const run = f.controller.turn();
-  utter(f, 'repeat-one', '  PLEASE  repeat that?!  ');
+  utter(f, 'repeat-one', '  REPEAT?!  ');
   f.audio({ type: 'utterance', id: 'repeat-one', text: 'repeat' });
   assert.deepEqual(repeats(f), [answerText]);
   assert.equal(speak(f).length, before + 1);
@@ -56,7 +56,7 @@ test('a spoken repeat plays a concise automatic answer without a model turn, rec
   assert.equal(f.controller.turn(), run);
   assert.equal(f.controller.state().processing, false);
   drain(f, speak(f).at(-1).id);
-  utter(f, 'repeat-two', 'Could you repeat that?');
+  utter(f, 'repeat-two', 'Repeat.');
   assert.deepEqual(repeats(f), [answerText, answerText]);
   assert.equal(f.messages.length, 1);
 });
@@ -69,11 +69,11 @@ test('only an answer handed to audio is eligible, including one interrupted befo
   drain(f, queued); // Late acknowledgements for canceled jobs must not populate the slot.
   const handedOff = await toolSpeech(f, 'handed-off', 'answer', answerText);
   f.audio({ type: 'speech_start', id: handedOff });
-  utter(f, 'interrupt', 'repeat that');
+  utter(f, 'interrupt', 'repeat');
   assert.deepEqual(repeats(f), ['There is no spoken answer to repeat.', answerText]);
   const next = await toolSpeech(f, 'next-answer', 'answer', 'The second check passed.');
   drain(f, next);
-  utter(f, 'most-recent', 'Say that again.');
+  utter(f, 'most-recent', 'Repeat.');
   assert.equal(repeats(f).at(-1), 'The second check passed.');
   assert.equal(f.messages.length, 0);
 });
@@ -85,7 +85,7 @@ test('inbox speech, progress and receipts do not replace the eligible answer', a
   drain(f, await toolSpeech(f, 'inbox', 'inbox-summary', 'A worker has an update.'));
   utter(f, 'ordinary', 'What is next?');
   drain(f, speak(f).at(-1).id); // Receipt
-  utter(f, 'repeat', 'Please repeat.');
+  utter(f, 'repeat', 'Repeat.');
   assert.deepEqual(repeats(f), [answerText]);
   assert.equal(f.messages.length, 1);
 });
@@ -94,14 +94,14 @@ test('repeat matching is voice-only and whole-utterance; other speech is submitt
   const f = await arm(t);
   assert.equal(await f.event('input', { text: 'repeat', source: 'interactive' }), undefined);
   assert.deepEqual(repeats(f), []);
-  for (const [index, text] of ['Please repeat the command.', 'I said “repeat that”.', 'Repeat, repeat.', 'Do not repeat.'].entries()) {
+  for (const [index, text] of ['Repeat that.', 'Say that again.', 'Please repeat.', 'Please repeat the command.', 'I said “repeat that”.', 'Repeat, repeat.', 'Do not repeat.'].entries()) {
     f.idle();
     await f.event('agent_start');
     utter(f, `ordinary-${index}`, text);
     assert.equal(f.messages.at(-1)[0].split('\n')[1], text);
   }
   assert.deepEqual(repeats(f), []);
-  assert.equal(f.messages.length, 4);
+  assert.equal(f.messages.length, 7);
 });
 
 test('review, rejected speech, a terminal prompt and an overtaken onset cannot trigger repeat', async t => {

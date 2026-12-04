@@ -2618,7 +2618,7 @@ Voice stays off; arming remains a separate confirmation.`,
           !reloadPlan &&
           !(await current.ui.confirm(
             "Arm continuous open mic with normal tools?",
-            `Admitted speech, including incidental or misheard speech, becomes a request to this session with its normal command/file/tool permissions, except for a few local phrases such as “repeat that”. Submitted text goes to the configured model provider and Pi history. STT/TTS stay local. Use headphones unless speaker mode is explicitly configured. A selected device may resume automatically after disconnecting, only if its identity is verified. Output loss does not stop the selected microphone. ${fallbackNotice}${speakerNotice}${duckNotice}Off/pause or session shutdown requests audio shutdown and stops recovery. Do not assume microphone closure until audio process termination is confirmed. Existing terminal confirmations cannot be approved by voice.`,
+            `Admitted speech, including incidental or misheard speech, becomes a request to this session with its normal command/file/tool permissions, except for the standalone local command “repeat”. Submitted text goes to the configured model provider and Pi history. STT/TTS stay local. Use headphones unless speaker mode is explicitly configured. A selected device may resume automatically after disconnecting, only if its identity is verified. Output loss does not stop the selected microphone. ${fallbackNotice}${speakerNotice}${duckNotice}Off/pause or session shutdown requests audio shutdown and stops recovery. Do not assume microphone closure until audio process termination is confirmed. Existing terminal confirmations cannot be approved by voice.`,
           ))
         )
           return;
