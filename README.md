@@ -40,7 +40,8 @@ settings. In a main interactive Pi session, run `/paj-voice setup desk` and choo
   shutdown. Zero playback volume does not close the mic.
 
 Run `/paj-voice on`, confirm, and stay quiet until the ready beep. Ask a short question and
-listen for the reply. If audio is unavailable, check `/paj-voice status`.
+listen for the reply. Say [“repeat” or “repeat that”](docs/usage.md#spoken-answers) to hear it
+again. If audio is unavailable, check `/paj-voice status`.
 
 ## Reference
 
