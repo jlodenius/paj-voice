@@ -151,10 +151,11 @@ reporting integration active. An already queued spoken answer is not repeated. L
 replies need a separate spoken summary from the model; Voice does not read the full reply aloud.
 If the model omits that summary, Voice can report the omission without asking you to request it.
 
-To hear the last spoken answer again, **say “repeat”** by itself. Voice matches the whole
-transcript, ignoring case and trailing periods, exclamation marks, or question marks. It handles
-the command locally: no request is sent to the model, no tools rerun, and nothing repeats
-automatically. Longer phrases such as “repeat that” and text typed into Pi are ordinary input.
+To hear the last spoken answer again, **say “repeat” or “repeat that”** by itself. Voice matches
+the whole transcript, ignoring case, extra whitespace, and trailing periods, exclamation marks,
+or question marks. It handles the command locally: no request is sent to the model, no tools
+rerun, and nothing repeats automatically. Text typed into Pi is ordinary input.
+Set [`repeatPhrases`](settings.md#spoken-repeat) to choose other phrases.
 
 Repeat uses the most recent ordinary answer handed off to playback, even if it did not finish.
 It does not use receipts, progress, inbox summaries, or answers that were only queued. The answer

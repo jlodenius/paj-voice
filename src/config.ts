@@ -172,6 +172,37 @@ export function validateFocusPolicy(
   };
 }
 
+export const defaultRepeatPhrases = ["repeat", "repeat that"] as const;
+
+export function normalizeRepeatPhrase(text: string) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?]+$/u, "")
+    .trimEnd()
+    .replace(/\s+/gu, " ");
+}
+
+function repeatPhraseList(value: unknown): string[] {
+  if (value === undefined) return [...defaultRepeatPhrases];
+  const message =
+    "repeatPhrases must be an array of up to 32 phrases, each at most 80 characters";
+  if (!Array.isArray(value) || value.length > 32) fail(message);
+  const phrases = new Set<string>();
+  for (const phrase of value) {
+    if (
+      typeof phrase !== "string" ||
+      phrase.length > 80 ||
+      /[\p{Cc}\p{Cf}]/u.test(phrase)
+    )
+      fail(message);
+    const normalized = normalizeRepeatPhrase(phrase);
+    if (!/[\p{L}\p{N}]/u.test(normalized)) fail(message);
+    phrases.add(normalized);
+  }
+  return [...phrases];
+}
+
 export function validateConfig(value: unknown) {
   keys(
     value,
@@ -181,6 +212,7 @@ export function validateConfig(value: unknown) {
       "speed",
       "pauseSeconds",
       "maxMessageSeconds",
+      "repeatPhrases",
       "feedback",
       "audioDucking",
     ],
@@ -219,6 +251,7 @@ export function validateConfig(value: unknown) {
       120,
       "maxMessageSeconds must be 5–120",
     ),
+    repeatPhrases: repeatPhraseList(value.repeatPhrases),
     feedback: {
       receipt: receipt(
         feedback.receipt,

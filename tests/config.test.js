@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { configPath, loadConfig, validateConfig, runtimeConfig } from '../src/config.ts';
 
 export const valid = () => ({ volume: 40, speed: 1.2,
-  pauseSeconds: 0.8, maxMessageSeconds: 120, feedback: { receipt: 'Got it.',
+  pauseSeconds: 0.8, maxMessageSeconds: 120, repeatPhrases: ['repeat', 'repeat that'],
+  feedback: { receipt: 'Got it.',
     steeringReceipt: 'Steering received.', progressUpdates: true, idleReminders: true } });
 
 test('empty preferences provide only normal user choices with documented defaults', () => {
@@ -18,6 +19,15 @@ test('empty preferences provide only normal user choices with documented default
     { voice: 'ljspeech', volume: 0.4, lengthScale: 1 });
   assert.deepEqual(runtimeConfig({ voice: 'custom_voice' }, devices).tts,
     { voice: 'custom_voice', volume: 0.4, lengthScale: 1 / 1.2 });
+});
+
+test('repeat phrases are normalized, replace defaults, and may be disabled', () => {
+  assert.deepEqual(validateConfig({ repeatPhrases: ['  Read   back! ', 'read back', 'Replay'] }).repeatPhrases,
+    ['read back', 'replay']);
+  assert.deepEqual(validateConfig({ repeatPhrases: [] }).repeatPhrases, []);
+  for (const value of ['repeat', null, [''], ['?!'], ['hi\nthere'], [4], ['x'.repeat(81)], Array(33).fill('repeat')]) {
+    assert.throws(() => validateConfig({ repeatPhrases: value }), /repeatPhrases/);
+  }
 });
 
 test('technical settings and unknown preferences are rejected rather than silently retained', () => {

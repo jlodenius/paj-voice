@@ -56,6 +56,7 @@ export interface VoicePreferences {
   speed: number;
   pauseSeconds: number;
   maxMessageSeconds: number;
+  repeatPhrases: string[];
   feedback: Feedback;
   audioDucking?: AudioDuckingPreferences;
 }

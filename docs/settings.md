@@ -37,6 +37,24 @@ are honored independently; a missing explicitly selected voice is not silently r
 Use `/paj-voice reload` to apply saved output settings while Voice is active, or wait until the
 next start or resume.
 
+### Spoken repeat
+
+`repeatPhrases` defaults to `["repeat", "repeat that"]`. To try different phrases, set this in
+`paj.json`:
+
+```json
+{
+  "voice": {
+    "repeatPhrases": ["repeat", "read that back", "say it again"]
+  }
+}
+```
+
+The list replaces the defaults; use `[]` to disable spoken repeat. Use up to 32 phrases,
+each at most 80 characters. Voice matches the whole recognized utterance, ignoring case,
+extra whitespace, and trailing `.`, `!`, or `?`. If only the phrase list changes,
+`/paj-voice reload` applies it without restarting audio or clearing the last spoken answer.
+
 ### Audio ducking
 
 To lower other playback while Voice speaks, use:

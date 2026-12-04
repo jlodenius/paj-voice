@@ -56,7 +56,7 @@ test('a spoken repeat plays a concise automatic answer without a model turn, rec
   assert.equal(f.controller.turn(), run);
   assert.equal(f.controller.state().processing, false);
   drain(f, speak(f).at(-1).id);
-  utter(f, 'repeat-two', 'Repeat.');
+  utter(f, 'repeat-two', 'Repeat that.');
   assert.deepEqual(repeats(f), [answerText, answerText]);
   assert.equal(f.messages.length, 1);
 });
@@ -94,7 +94,7 @@ test('repeat matching is voice-only and whole-utterance; other speech is submitt
   const f = await arm(t);
   assert.equal(await f.event('input', { text: 'repeat', source: 'interactive' }), undefined);
   assert.deepEqual(repeats(f), []);
-  for (const [index, text] of ['Repeat that.', 'Say that again.', 'Please repeat.', 'Please repeat the command.', 'I said “repeat that”.', 'Repeat, repeat.', 'Do not repeat.'].entries()) {
+  for (const [index, text] of ['Repeat that line.', 'Say that again.', 'Please repeat.', 'Please repeat the command.', 'I said “repeat that”.', 'Repeat, repeat.', 'Do not repeat.'].entries()) {
     f.idle();
     await f.event('agent_start');
     utter(f, `ordinary-${index}`, text);
@@ -102,6 +102,34 @@ test('repeat matching is voice-only and whole-utterance; other speech is submitt
   }
   assert.deepEqual(repeats(f), []);
   assert.equal(f.messages.length, 7);
+});
+
+test('saved repeat phrases replace defaults and reload without restarting audio', async t => {
+  let prefs = { repeatPhrases: ['Read back'] };
+  const f = fixture({ loadConfig: () => prefs });
+  t.after(() => f.command('off'));
+  await f.command('on');
+  f.audio({ type: 'ready' });
+  drain(f, await toolSpeech(f, 'answer', 'answer', answerText));
+  utter(f, 'custom', ' READ   BACK? ');
+  assert.deepEqual(repeats(f), [answerText]);
+  utter(f, 'default', 'repeat');
+  assert.equal(f.messages.length, 1);
+
+  prefs = { repeatPhrases: ['say again'] };
+  await f.command('reload');
+  assert.equal(f.workers.length, 1);
+  utter(f, 'updated', 'Say again!');
+  assert.deepEqual(repeats(f), [answerText, answerText]);
+  utter(f, 'old', 'read back');
+  assert.equal(f.messages.length, 2);
+
+  prefs = { repeatPhrases: [] };
+  await f.command('reload');
+  assert.equal(f.workers.length, 1);
+  utter(f, 'disabled', 'say again');
+  assert.equal(f.messages.length, 3);
+  assert.deepEqual(repeats(f), [answerText, answerText]);
 });
 
 test('review, rejected speech, a terminal prompt and an overtaken onset cannot trigger repeat', async t => {

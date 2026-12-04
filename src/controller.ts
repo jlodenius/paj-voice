@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { defaultRepeatPhrases, normalizeRepeatPhrase } from "./config.ts";
 import { createPlaybackHistory } from "./playback.ts";
 import { errorCode } from "./types.ts";
 import type {
@@ -13,8 +14,6 @@ import type {
   VoiceState,
   VoiceToken,
 } from "./types.ts";
-
-const isRepeatRequest = (text: string) => /^repeat[.!?]*$/i.test(text);
 
 type Timer = ReturnType<typeof setTimeout>;
 interface ControllerOptions {
@@ -107,6 +106,7 @@ export function createVoiceController({
   const activeTools = new Map<string, string>();
   const playback = createPlaybackHistory();
   const pendingSpeech = new Map<string, string | undefined>();
+  let repeatPhrases = new Set<string>(defaultRepeatPhrases);
   let lastSpokenAnswer: string | undefined;
   let repeatOnset: { id: string; epoch: number } | undefined;
   const captures = new Set<string>();
@@ -464,6 +464,9 @@ export function createVoiceController({
   return {
     api,
     state,
+    configureRepeatPhrases(phrases: readonly string[]) {
+      repeatPhrases = new Set(phrases);
+    },
     configureFeedback(value: Partial<Feedback>) {
       if (enabled)
         throw new Error("Change feedback preferences while voice is off");
@@ -1258,7 +1261,7 @@ export function createVoiceController({
         captures.delete(frame.id);
         captureId = [...captures].at(-1) ?? null;
         const text = frame.text.trim();
-        if (isRepeatRequest(text)) {
+        if (repeatPhrases.has(normalizeRepeatPhrase(text))) {
           submissions.set(frame.id, { status: "local" });
           while (submissions.size > 512)
             submissions.delete(submissions.keys().next().value!);

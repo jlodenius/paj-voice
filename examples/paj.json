@@ -4,6 +4,7 @@
     "speed": 1.2,
     "pauseSeconds": 0.8,
     "maxMessageSeconds": 120,
+    "repeatPhrases": ["repeat", "repeat that"],
     "feedback": {
       "receipt": "Got it.",
       "steeringReceipt": "Steering received.",
