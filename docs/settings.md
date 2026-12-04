@@ -8,21 +8,21 @@ These settings go inside the shared file's `voice` section. All are optional.
 Changes apply the next time you start or resume Voice. While Voice is active, type
 `/paj-voice reload` to apply saved preferences without a second arm confirmation.
 
-| Preference                 | Default                | Available options                         | Meaning                                 |
-| -------------------------- | ---------------------- | ----------------------------------------- | --------------------------------------- |
-| `voice`                    | `"amy"`                | `amy`, `ljspeech`, other installed voices | Speaking voice; `/paj-voice voices`.    |
-| `volume`                   | `40`                   | Number: `0`–`100`                         | Speech volume, not system volume.       |
-| `speed`                    | `1.2`                  | Number: `0.5`–`2`                         | Speaking speed; `1` is normal.          |
-| `pauseSeconds`             | `0.8`                  | Number: `0.3`–`5`                         | Silence before submitting, in seconds.  |
-| `maxMessageSeconds`        | `120`                  | Number: `5`–`120`                         | Dictation limit, in seconds.            |
-| `repeatPhrases`            | `["repeat", "repeat that"]` | List: 0–32 phrases, up to 80 chars each | Replay the last spoken answer; `[]` disables. |
-| `feedback.receipt`         | `"Got it."`            | Text: 1–8 words, at most 60 characters    | New request acknowledgement.            |
-| `feedback.steeringReceipt` | `"Steering received."` | Text: 1–8 words, at most 60 characters    | Acknowledgement during active work.     |
-| `feedback.progressUpdates` | `true`                 | `true` / `false`                          | Brief updates during long tasks.        |
-| `feedback.idleReminders`   | `true`                 | `true` / `false`                          | Up to three idle reminders.             |
-| `audioDucking.enabled`     | `false`                | `true` / `false`                          | Lower other playback, calls and alerts. |
-| `audioDucking.gain`        | `0.2`                  | Number: `0.05`–`1`                        | Multiply each app's existing gain.      |
-| `audioDucking.ignoreApps`  | `[]`                   | List: 0–32 exact app IDs / binary names   | Apps never lowered; no wildcards.       |
+| Preference                 | Default                     | Available options                         | Meaning                                       |
+| -------------------------- | --------------------------- | ----------------------------------------- | --------------------------------------------- |
+| `voice`                    | `"amy"`                     | `amy`, `ljspeech`, other installed voices | Speaking voice; `/paj-voice voices`.          |
+| `volume`                   | `40`                        | Number: `0`–`100`                         | Speech volume, not system volume.             |
+| `speed`                    | `1.2`                       | Number: `0.5`–`2`                         | Speaking speed; `1` is normal.                |
+| `pauseSeconds`             | `0.8`                       | Number: `0.3`–`5`                         | Silence before submitting, in seconds.        |
+| `maxMessageSeconds`        | `120`                       | Number: `5`–`120`                         | Dictation limit, in seconds.                  |
+| `repeatPhrases`            | `["repeat", "repeat that"]` | List: 0–32 phrases, up to 80 chars each   | Replay the last spoken answer; `[]` disables. |
+| `feedback.receipt`         | `"Got it."`                 | Text: 1–8 words, at most 60 characters    | New request acknowledgement.                  |
+| `feedback.steeringReceipt` | `"Steering received."`      | Text: 1–8 words, at most 60 characters    | Acknowledgement during active work.           |
+| `feedback.progressUpdates` | `true`                      | `true` / `false`                          | Brief updates during long tasks.              |
+| `feedback.idleReminders`   | `true`                      | `true` / `false`                          | Up to three idle reminders.                   |
+| `audioDucking.enabled`     | `false`                     | `true` / `false`                          | Lower other playback, calls and alerts.       |
+| `audioDucking.gain`        | `0.2`                       | Number: `0.05`–`1`                        | Multiply each app's existing gain.            |
+| `audioDucking.ignoreApps`  | `[]`                        | List: 0–32 exact app IDs / binary names   | Apps never lowered; no wildcards.             |
 
 Dotted names mean nested JSON objects: `feedback.receipt` goes inside `"feedback": { ... }`.
 Receipt text cannot contain control characters.
