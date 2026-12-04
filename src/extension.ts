@@ -507,19 +507,26 @@ export function registerVoice(
     });
     return api;
   };
+  const activeAdmission = () => {
+    if (promptDepth)
+      throw Object.assign(new Error("A terminal prompt requires attention"), {
+        code: "busy",
+      });
+    if (!admission)
+      throw Object.assign(new Error("Voice is off"), { code: "unavailable" });
+    return admission;
+  };
   const controller = createVoiceController({
     onSpeechReset: (reason) => {
       if (reason !== "new_speech") clearInboxRecovery();
     },
     uuid: options.uuid ?? randomUUID,
     send: (frame) => companion?.send(frame) ?? false,
+    admitRepeat: (params) => {
+      activeAdmission().validateRequest(params);
+    },
     submit: (params) => {
-      if (promptDepth)
-        throw Object.assign(new Error("A terminal prompt requires attention"), {
-          code: "busy",
-        });
-      if (!admission)
-        throw Object.assign(new Error("Voice is off"), { code: "unavailable" });
+      const target = activeAdmission();
       const prompt = `[Voice request ${params.generation}:${params.requestId}]\n${params.text}`;
       voiceInputs.set(prompt, {
         generation: params.generation,
@@ -528,7 +535,7 @@ export function registerVoice(
       latestPrompt = prompt;
       while (voiceInputs.size > 512)
         voiceInputs.delete(voiceInputs.keys().next().value!);
-      const result = admission.submit({ ...params, text: prompt });
+      const result = target.submit({ ...params, text: prompt });
       if (interruptedInbox?.capture === params.requestId)
         interruptedInbox.token = voiceInputs.get(prompt);
       return result;
@@ -2611,7 +2618,7 @@ Voice stays off; arming remains a separate confirmation.`,
           !reloadPlan &&
           !(await current.ui.confirm(
             "Arm continuous open mic with normal tools?",
-            `Every recognized utterance, including incidental or misheard speech, becomes a request to this session with its normal command/file/tool permissions. Text goes to the configured model provider and Pi history. STT/TTS stay local. Use headphones unless speaker mode is explicitly configured. A selected device may resume automatically after disconnecting, only if its identity is verified. Output loss does not stop the selected microphone. ${fallbackNotice}${speakerNotice}${duckNotice}Off/pause or session shutdown requests audio shutdown and stops recovery. Do not assume microphone closure until audio process termination is confirmed. Existing terminal confirmations cannot be approved by voice.`,
+            `Admitted speech, including incidental or misheard speech, becomes a request to this session with its normal command/file/tool permissions, except for a few local phrases such as “repeat that”. Submitted text goes to the configured model provider and Pi history. STT/TTS stay local. Use headphones unless speaker mode is explicitly configured. A selected device may resume automatically after disconnecting, only if its identity is verified. Output loss does not stop the selected microphone. ${fallbackNotice}${speakerNotice}${duckNotice}Off/pause or session shutdown requests audio shutdown and stops recovery. Do not assume microphone closure until audio process termination is confirmed. Existing terminal confirmations cannot be approved by voice.`,
           ))
         )
           return;

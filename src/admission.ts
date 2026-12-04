@@ -90,14 +90,21 @@ export function createAdmission({
     }
     return { ctx, paj, snapshot };
   };
+  const validateRequest = (
+    params: Pick<Submission, "sessionId" | "generation">,
+  ) => {
+    const target = validate();
+    if (params.sessionId !== sessionId || params.generation !== generation)
+      fail("unavailable", "Voice target changed");
+    if (target.snapshot?.editorBusy)
+      fail("editor_busy", "An editor request owns this session");
+    return target;
+  };
   return {
     validate,
+    validateRequest,
     submit(params: Submission) {
-      const { ctx, paj, snapshot } = validate();
-      if (params.sessionId !== sessionId || params.generation !== generation)
-        fail("unavailable", "Voice target changed");
-      if (snapshot?.editorBusy)
-        fail("editor_busy", "An editor request owns this session");
+      const { ctx, paj } = validateRequest(params);
       const steering = !ctx.isIdle();
       if (pendingIdle && !steering)
         fail("busy", "A submission has not started");

@@ -14,9 +14,28 @@ import type {
   VoiceToken,
 } from "./types.ts";
 
+const repeatPhrases = new Set([
+  "repeat",
+  "repeat that",
+  "please repeat",
+  "please repeat that",
+  "could you repeat that",
+  "can you repeat that",
+  "say that again",
+  "can you say that again",
+]);
+const isRepeatRequest = (text: string) =>
+  repeatPhrases.has(
+    text
+      .toLowerCase()
+      .replace(/[.!?]+$/, "")
+      .replace(/[ \t]+/g, " "),
+  );
+
 type Timer = ReturnType<typeof setTimeout>;
 interface ControllerOptions {
   submit(params: Submission): SubmissionResult | void;
+  admitRepeat?(params: Submission): void;
   send(frame: CompanionCommand): boolean | void;
   changed?(state: VoiceState): void;
   notify?(text: string, level: NotificationLevel): void;
@@ -30,6 +49,7 @@ interface ControllerOptions {
 
 export function createVoiceController({
   submit,
+  admitRepeat,
   send,
   recover,
   close,
@@ -102,7 +122,9 @@ export function createVoiceController({
   };
   const activeTools = new Map<string, string>();
   const playback = createPlaybackHistory();
-  const pendingSpeech = new Set<string>();
+  const pendingSpeech = new Map<string, string | undefined>();
+  let lastSpokenAnswer: string | undefined;
+  let repeatOnset: { id: string; epoch: number } | undefined;
   const captures = new Set<string>();
   const limitedCaptures = new Set<string>();
   let recoveryStopSpeech: string | null = null;
@@ -117,7 +139,12 @@ export function createVoiceController({
     string,
     {
       status:
-        "uncertain" | "submitted" | "rejected" | "recovered" | "cancelled";
+        | "uncertain"
+        | "submitted"
+        | "rejected"
+        | "recovered"
+        | "cancelled"
+        | "local";
     }
   >();
   const announcements = new Map<string, string>();
@@ -302,6 +329,26 @@ export function createVoiceController({
     emit();
   };
   const unavailable = (): SpeechResult => ({ status: "unavailable" });
+  const queueSpeech = (
+    id: string,
+    text: string,
+    priority: "normal" | "urgent",
+    key?: string,
+    repeatable = false,
+  ) => {
+    playback.queued({ id, text, generation, epoch, key });
+    pendingSpeech.set(id, repeatable ? text : undefined);
+    while (pendingSpeech.size > 512)
+      pendingSpeech.delete(pendingSpeech.keys().next().value!);
+    if (
+      send({ type: "speak", id, text, priority, ...(key ? { key } : {}) }) !==
+      false
+    )
+      return true;
+    pendingSpeech.delete(id);
+    playback.ended(id, false, "transport_unavailable");
+    return false;
+  };
   const api: VoiceApi = {
     version: 1,
     getState: state,
@@ -407,23 +454,16 @@ export function createVoiceController({
         return unavailable();
       }
       if (priority === "urgent") stopSpeech("priority");
-      playback.queued({ id, text, generation: target, epoch: turn, key });
-      pendingSpeech.add(id);
-      while (pendingSpeech.size > 512)
-        pendingSpeech.delete(pendingSpeech.values().next().value!);
       if (
-        send({
-          type: "speak",
+        !queueSpeech(
           id,
-          text: text.trim(),
+          text.trim(),
           priority,
-          ...(key ? { key } : {}),
-        }) === false
-      ) {
-        pendingSpeech.delete(id);
-        playback.ended(id, false, "transport_unavailable");
+          key,
+          purpose === "answer" && idleAcknowledgementEpoch !== epoch,
+        )
+      )
         return unavailable();
-      }
       if (!idleAnnouncement && !statusAnnouncement) {
         activity();
         if (purpose === "inbox-summary" && inboxEpoch === epoch)
@@ -459,6 +499,7 @@ export function createVoiceController({
       captures.clear();
       limitedCaptures.clear();
       clearRecoveryStop();
+      lastSpokenAnswer = undefined;
       stopSpeech("route_switch");
       activity();
       emit();
@@ -642,6 +683,8 @@ export function createVoiceController({
       limitedCaptures.clear();
       clearRecoveryStop();
       announcements.clear();
+      lastSpokenAnswer = undefined;
+      repeatOnset = undefined;
       playback.clear();
       turnSpoken = false;
       finalAnswerSpoken = false;
@@ -677,6 +720,8 @@ export function createVoiceController({
       limitedCaptures.clear();
       clearRecoveryStop();
       stopSpeech("off");
+      lastSpokenAnswer = undefined;
+      repeatOnset = undefined;
       playback.clear();
       generation = null;
       sessionId = null;
@@ -699,6 +744,7 @@ export function createVoiceController({
       clearRecoveryStop();
       listening = !value && ready && inputAvailable;
       epoch++;
+      lastSpokenAnswer = undefined;
       stopSpeech("mute");
       send({ type: "mute", muted: value });
       emit();
@@ -778,9 +824,10 @@ export function createVoiceController({
           generation: target,
           epoch: turn,
           key: "answer",
-          ...(inboxEpoch === epoch && !userOutcomeExpected
-            ? { purpose: "inbox-summary" as const }
-            : {}),
+          purpose:
+            inboxEpoch === epoch && !userOutcomeExpected
+              ? "inbox-summary"
+              : "answer",
         });
         if (result.status === "queued") {
           finalAnswerSpoken = true;
@@ -979,6 +1026,8 @@ export function createVoiceController({
         )
           return;
         const enteredFallback = fallback && !usingFallback;
+        if (fallback !== usingFallback || !frame.output)
+          lastSpokenAnswer = undefined;
         usingFallback = fallback;
         speakerMode = speakers || fallback;
         inputAvailable = frame.input;
@@ -1055,14 +1104,24 @@ export function createVoiceController({
           stopSpeech();
           return;
         }
+        const answer = pendingSpeech.get(frame.id);
+        if (answer !== undefined) {
+          lastSpokenAnswer = answer;
+          pendingSpeech.set(frame.id, undefined);
+        }
         playback.started(frame.id);
         speechId = frame.id;
         speaking = true;
         emit();
       }
       if (frame.type === "speech_end") {
+        const answer = pendingSpeech.get(frame.id);
         const ended = pendingSpeech.delete(frame.id);
-        if (ended) playback.ended(frame.id, frame.completed);
+        if (ended) {
+          if (frame.completed === true && answer !== undefined)
+            lastSpokenAnswer = answer;
+          playback.ended(frame.id, frame.completed);
+        }
         if (frame.id === speechId) {
           speechId = null;
           speaking = false;
@@ -1091,6 +1150,7 @@ export function createVoiceController({
         captureId = frame.id;
         epoch++;
         stopSpeech("new_speech");
+        repeatOnset = { id: frame.id, epoch };
         turnSpoken = true;
         fallbackSent = true;
         emit();
@@ -1213,6 +1273,49 @@ export function createVoiceController({
           return;
         captures.delete(frame.id);
         captureId = [...captures].at(-1) ?? null;
+        const text = frame.text.trim();
+        if (isRepeatRequest(text)) {
+          submissions.set(frame.id, { status: "local" });
+          while (submissions.size > 512)
+            submissions.delete(submissions.keys().next().value!);
+          // A newer onset or a manual stop can overtake a transcription.
+          if (
+            repeatOnset?.id === frame.id &&
+            repeatOnset.epoch === epoch &&
+            !captureId &&
+            listening &&
+            inputAvailable &&
+            !blocked &&
+            !deliveryUncertain &&
+            !recoveryStopSpeech
+          ) {
+            let admitted = false;
+            try {
+              admitRepeat?.({
+                requestId: frame.id,
+                text,
+                sessionId,
+                generation,
+              });
+              admitted = true;
+            } catch {}
+            if (admitted) {
+              if (!outputAvailable)
+                inform("Playback is unavailable.", "warning");
+              else if (
+                !queueSpeech(
+                  uuid(),
+                  lastSpokenAnswer ?? "There is no spoken answer to repeat.",
+                  "normal",
+                  "repeat",
+                )
+              )
+                inform("Playback is unavailable.", "warning");
+            }
+          }
+          emit();
+          return;
+        }
         epoch++;
         const record: { status: "uncertain" | "submitted" | "rejected" } = {
           status: "uncertain",
@@ -1223,7 +1326,7 @@ export function createVoiceController({
         try {
           const result = submit({
             requestId: frame.id,
-            text: frame.text.trim(),
+            text,
             sessionId,
             generation,
           });

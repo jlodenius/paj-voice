@@ -128,7 +128,7 @@ submitting an unfinished request. `/paj-voice recover` loads it into an empty Pi
 complete it before sending. Up to four drafts are retained, after which Voice stops.
 
 Drafts survive off/pause but are cleared when switching sessions or quitting Pi. They are not audio
-recordings. Audio is processed locally; recognized text goes to Pi's provider and session history.
+recordings. Audio is processed locally; submitted requests go to Pi's provider and session history.
 
 ## Recognition safeguards
 
@@ -151,6 +151,18 @@ reporting integration active. An already queued spoken answer is not repeated. L
 replies need a separate spoken summary from the model; Voice does not read the full reply aloud.
 If the model omits that summary, Voice can report the omission without asking you to request it.
 
+To hear the last spoken answer again, **say** one of these phrases as its own utterance:
+“repeat”, “repeat that”, “please repeat”, “please repeat that”, “could you repeat that”,
+“can you repeat that”, “say that again”, or “can you say that again”. Voice handles these locally:
+no request is sent to the model, no tools rerun, and nothing repeats automatically. A longer
+request containing these words, or the same phrase typed into Pi, is not this local command.
+
+Repeat uses the most recent ordinary answer handed off to playback, even if it did not finish.
+It does not use receipts, progress, inbox summaries, or answers that were only queued. The answer
+is kept in memory in the current armed session and cleared on rearm, route changes, or playback
+loss. With speaker protection on, wait for **LISTENING** before asking. The normal microphone
+and recognition safeguards still apply.
+
 ## Incoming agent updates
 
 With compatible Paj, incoming updates request a concise summary from your current Pi model. The
@@ -166,4 +178,5 @@ asking you to request a summary. An inbox summary does not complete unrelated us
 If a new voice request interrupts a structured inbox summary before any audio can be handed off,
 Voice can generate a fresh summary once, after the new request settles and its answer drains.
 It does not retry once output could have begun, when it cannot identify the original messages, or
-after another interruption, a stop, silence, or audio loss. It never retries ordinary answers.
+after another interruption, a stop, silence, or audio loss. It never retries ordinary answers
+automatically.
